@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+
+{% block title %}My cards{% endblock %}
+
+{% block main %}
+<section class="page-intro">
+    <div class="shell narrow">
+        <p class="eyebrow">Your PAO system</p>
+        <h1>All 52 associations, at a glance.</h1>
+        <p>Scan for gaps, compare similar ideas, and keep every association distinct.</p>
+        <div class="button-row">
+            <a class="button" href="{{ url_for('practice_setup') }}">Practise this deck</a>
+            <a class="text-link" href="{{ url_for('create') }}">Edit associations</a>
+            <a class="text-link" href="{{ url_for('export_json') }}">Download backup</a>
+        </div>
+    </div>
+</section>
+
+<section class="saved-section">
+    <div class="shell">
+        <div class="search-row">
+            <label for="card-search">Find a card or association</label>
+            <div class="search-control">
+                <input id="card-search" type="search" placeholder="Try “queen” or “juggling”…" autocomplete="off">
+                <button type="button" id="clear-search" aria-label="Clear search" hidden>×</button>
+            </div>
+            <p class="search-status" id="search-status" aria-live="polite">Showing all 52 cards</p>
+        </div>
+        <div class="saved-list" role="list">
+            {% for card in custom_cards %}
+                <article class="saved-row" role="listitem" data-search="{{ card.rank }} {{ card.suit }} {{ card.person or '' }} {{ card.action or '' }} {{ card.obj or '' }}">
+                    <div class="card-identity">
+                        <img src="{{ url_for('static', filename='playing-cards/' + card.img_path) }}" alt="">
+                        <strong>{{ card.rank }}<span>of {{ card.suit }}</span></strong>
+                    </div>
+                    <div><small>Person</small><strong>{{ card.person or "—" }}</strong></div>
+                    <div><small>Action</small><strong>{{ card.action or "—" }}</strong></div>
+                    <div><small>Object</small><strong>{{ card.obj or "—" }}</strong></div>
+                    <div class="recall-stat"><small>Recall</small><strong>{% if card.attempts %}{{ ((card.remembered / card.attempts) * 100) | round | int }}%{% else %}—{% endif %}</strong></div>
+                    <a href="{{ url_for('create') }}#card-{{ card.std_card_id }}" aria-label="Edit {{ card.rank }} of {{ card.suit }}">Edit</a>
+                </article>
+            {% endfor %}
+        </div>
+        <p class="no-results" id="no-results" hidden>No matching cards found.</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    const cardSearch = document.querySelector("#card-search");
+    const savedRows = [...document.querySelectorAll(".saved-row")];
+    const noResults = document.querySelector("#no-results");
+    const clearSearch = document.querySelector("#clear-search");
+    const searchStatus = document.querySelector("#search-status");
+
+    function filterCards() {
+        const query = cardSearch.value.trim().toLocaleLowerCase();
+        let visible = 0;
+        savedRows.forEach(row => {
+            const matches = row.dataset.search.toLocaleLowerCase().includes(query);
+            row.classList.toggle("is-filtered-out", !matches);
+            if (matches) visible++;
+        });
+        clearSearch.hidden = !query;
+        noResults.hidden = visible !== 0;
+        searchStatus.textContent = query
+            ? `Showing ${visible} ${visible === 1 ? "card" : "cards"}`
+            : "Showing all 52 cards";
+    }
+
+    cardSearch.addEventListener("input", filterCards);
+    cardSearch.addEventListener("search", filterCards);
+    cardSearch.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            filterCards();
+        }
+        if (event.key === "Escape") {
+            cardSearch.value = "";
+            filterCards();
+        }
+    });
+    clearSearch.addEventListener("click", () => {
+        cardSearch.value = "";
+        filterCards();
+        cardSearch.focus();
+    });
+</script>
+{% endblock %}

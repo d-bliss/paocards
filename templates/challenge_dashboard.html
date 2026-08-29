@@ -1,0 +1,73 @@
+{% extends "layout.html" %}
+
+{% block title %}Deck challenge{% endblock %}
+
+{% block main %}
+<section class="challenge-hero">
+    <div class="shell challenge-hero-grid">
+        <div>
+            <p class="eyebrow">Speed Cards challenge</p>
+            <h1>Memorize one shuffled deck. Rebuild it perfectly.</h1>
+            <p class="hero-lede">Study all 52 cards in order, stop the memorization clock, then reconstruct the deck from memory. A perfect deck can set your personal best.</p>
+            <form action="{{ url_for('challenge_start') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button" type="submit">Shuffle and start the clock <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="hero-note">Starting a new deck abandons any unfinished challenge.</p>
+        </div>
+        <aside class="challenge-best-card">
+            <p class="eyebrow">Personal best</p>
+            {% if best_ms is not none %}
+                <strong>{{ best_ms | duration }}</strong>
+                <p>Fastest memorization with all 52 positions correct.</p>
+            {% else %}
+                <strong>—</strong>
+                <p>Complete a perfect deck to establish your first record.</p>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+
+<section class="challenge-section">
+    <div class="shell">
+        {% if active %}
+            <div class="resume-challenge">
+                <div>
+                    <p class="eyebrow">Challenge in progress</p>
+                    <h2>{% if active.phase == "memorize" %}The memorization clock is still running.{% else %}Your recalled order is waiting.{% endif %}</h2>
+                </div>
+                {% if active.phase == "memorize" %}
+                    <a class="button" href="{{ url_for('challenge_memorize', challenge_id=active.challenge_id, position=1) }}">Resume memorizing</a>
+                {% else %}
+                    <a class="button" href="{{ url_for('challenge_recall', challenge_id=active.challenge_id) }}">Resume recall</a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <div class="challenge-steps">
+            <article><span>1</span><h2>Memorize</h2><p>Move card by card or scan the full deck. The official clock runs during this phase.</p></article>
+            <article><span>2</span><h2>Reconstruct</h2><p>Click all 52 cards into the order you remember. Recall time is tracked separately.</p></article>
+            <article><span>3</span><h2>Review</h2><p>See exact positions in green or red. Only 52/52 can update your best time.</p></article>
+        </div>
+
+        {% if recent %}
+            <div class="challenge-history">
+                <div class="section-heading compact-heading">
+                    <p class="eyebrow">Recent attempts</p>
+                    <h2>Your deck history</h2>
+                </div>
+                <div class="history-list">
+                    {% for attempt in recent %}
+                        <a href="{{ url_for('challenge_result', challenge_id=attempt.challenge_id) }}">
+                            <strong>{{ attempt.correct_count }}/52</strong>
+                            <span>Memorized in {{ attempt.memorize_ms | duration }}</span>
+                            <span>Recalled in {{ attempt.recall_ms | duration }}</span>
+                            <b aria-hidden="true">→</b>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+
+{% block title %}Reconstruct the deck{% endblock %}
+
+{% block main %}
+<section class="recall-builder-page">
+    <div class="shell">
+        <div class="challenge-topbar">
+            <div>
+                <p class="eyebrow">Recall phase</p>
+                <h1>Rebuild the deck in order.</h1>
+                <p>Click cards in the sequence you remember. Click a selected card to remove it.</p>
+            </div>
+            <div class="challenge-clock secondary-clock" aria-label="Elapsed recall time">
+                <small>Recall time</small>
+                <strong id="recall-timer" data-elapsed-ms="{{ elapsed_ms }}">{{ elapsed_ms | duration }}</strong>
+                <span>Memorized in {{ challenge.memorize_ms | duration }}</span>
+            </div>
+        </div>
+
+        <div class="recall-toolbar">
+            <strong id="recall-count">{{ challenge.recall_order_list | length }} of 52 placed</strong>
+            <div>
+                <button class="button button-quiet button-small" type="button" id="undo-card">Undo last</button>
+                <button class="text-button" type="button" id="clear-recall">Clear all</button>
+            </div>
+            <span class="autosave-status" id="autosave-status" aria-live="polite">Progress saved automatically</span>
+        </div>
+
+        <section class="selected-deck-section" aria-labelledby="selected-deck-heading">
+            <h2 id="selected-deck-heading">Your recalled order</h2>
+            <div class="selected-deck" id="selected-deck" role="list"></div>
+            <p class="empty-selection" id="empty-selection">Choose the first card below.</p>
+        </section>
+
+        <section class="card-pool-section" aria-labelledby="card-pool-heading">
+            <h2 id="card-pool-heading">Available cards</h2>
+            <div class="recall-card-pool">
+                {% for card in cards %}
+                    <button type="button" class="recall-card-choice" data-card-id="{{ card.std_card_id }}" aria-label="Add {{ card.rank }} of {{ card.suit }}">
+                        <img src="{{ card.image_url }}" alt="">
+                        <span>{{ card.rank }}<small>{{ card.suit }}</small></span>
+                    </button>
+                {% endfor %}
+            </div>
+        </section>
+
+        <form class="submit-recall" action="{{ url_for('challenge_recall_submit', challenge_id=challenge.challenge_id) }}" method="post" id="submit-recall-form">
+            <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token() }}">
+            <input type="hidden" name="recall_order" id="recall-order" value="">
+            <div><strong>Check your reconstructed deck</strong><p>All 52 cards must be placed. Submission ends the recall phase and reveals the original order.</p></div>
+            <button class="button" type="submit" id="check-deck" disabled>Check my deck</button>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    const cards = {{ cards | tojson }};
+    const cardById = new Map(cards.map(card => [card.std_card_id, card]));
+    let selected = {{ challenge.recall_order_list | tojson }};
+    let saveTimer;
+    const selectedDeck = document.querySelector("#selected-deck");
+    const emptySelection = document.querySelector("#empty-selection");
+    const count = document.querySelector("#recall-count");
+    const orderInput = document.querySelector("#recall-order");
+    const submitButton = document.querySelector("#check-deck");
+    const saveStatus = document.querySelector("#autosave-status");
+    const choiceButtons = [...document.querySelectorAll("[data-card-id]")];
+
+    function renderSelection() {
+        selectedDeck.replaceChildren();
+        selected.forEach((cardId, index) => {
+            const card = cardById.get(cardId);
+            const item = document.createElement("div");
+            item.className = "selected-card-slot";
+            item.setAttribute("role", "listitem");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "selected-card";
+            button.setAttribute("aria-label", `Remove ${card.rank} of ${card.suit} from position ${index + 1}`);
+            const position = document.createElement("span");
+            position.textContent = String(index + 1);
+            const image = document.createElement("img");
+            image.src = card.image_url;
+            image.alt = `${card.rank} of ${card.suit}`;
+            button.append(position, image);
+            button.addEventListener("click", () => {
+                selected.splice(index, 1);
+                update();
+            });
+            item.append(button);
+            selectedDeck.append(item);
+        });
+        const selectedSet = new Set(selected);
+        choiceButtons.forEach(button => {
+            const used = selectedSet.has(Number(button.dataset.cardId));
+            button.disabled = used;
+            button.setAttribute("aria-pressed", String(used));
+        });
+        emptySelection.hidden = selected.length !== 0;
+        count.textContent = `${selected.length} of 52 placed`;
+        orderInput.value = JSON.stringify(selected);
+        submitButton.disabled = selected.length !== 52;
+    }
+
+    function saveProgress() {
+        window.clearTimeout(saveTimer);
+        saveStatus.textContent = "Saving…";
+        saveTimer = window.setTimeout(async () => {
+            try {
+                const response = await fetch("{{ url_for('challenge_recall_save', challenge_id=challenge.challenge_id) }}", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json", "X-CSRFToken": document.querySelector("#csrf-token").value},
+                    body: JSON.stringify({recall_order: selected})
+                });
+                saveStatus.textContent = response.ok ? "Progress saved" : "Could not save progress";
+            } catch (_error) {
+                saveStatus.textContent = "Offline—progress remains on this page";
+            }
+        }, 250);
+    }
+
+    function update() {
+        renderSelection();
+        saveProgress();
+    }
+
+    choiceButtons.forEach(button => button.addEventListener("click", () => {
+        if (selected.length < 52) selected.push(Number(button.dataset.cardId));
+        update();
+    }));
+    document.querySelector("#undo-card").addEventListener("click", () => {
+        selected.pop();
+        update();
+    });
+    document.querySelector("#clear-recall").addEventListener("click", () => {
+        selected = [];
+        update();
+    });
+    document.querySelector("#submit-recall-form").addEventListener("submit", () => {
+        window.clearTimeout(saveTimer);
+        orderInput.value = JSON.stringify(selected);
+    });
+
+    const recallTimer = document.querySelector("#recall-timer");
+    const initialElapsed = Number(recallTimer.dataset.elapsedMs);
+    const loadedAt = performance.now();
+    window.setInterval(() => {
+        const totalSeconds = (initialElapsed + performance.now() - loadedAt) / 1000;
+        const minutes = Math.floor(totalSeconds / 60);
+        recallTimer.textContent = minutes
+            ? `${minutes}:${(totalSeconds % 60).toFixed(2).padStart(5, "0")}`
+            : `${totalSeconds.toFixed(2)}s`;
+    }, 100);
+    renderSelection();
+</script>
+{% endblock %}

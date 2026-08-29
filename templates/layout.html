@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Build and practise a Person–Action–Object system for memorizing playing cards.">
+    <title>{% block title %}PAO Cards{% endblock %} · PAO Cards</title>
+    <link href="{{ url_for('static', filename='favicon.ico') }}" rel="icon">
+    <link href="{{ url_for('static', filename='styles.css', v=asset_version) }}" rel="stylesheet">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header">
+        <div class="shell nav-shell">
+            <a class="brand" href="{{ url_for('index') }}" aria-label="PAO Cards home">
+                <span class="brand-mark" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </span>
+                <span>PAO Cards</span>
+            </a>
+
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+                <span class="sr-only">Toggle menu</span>
+                <span></span><span></span><span></span>
+            </button>
+
+            <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+                {% if current_user %}
+                    <a href="{{ url_for('practice_setup') }}">Practice</a>
+                    <a href="{{ url_for('challenge_dashboard') }}">Deck challenge</a>
+                    <a href="{{ url_for('create') }}">Build deck</a>
+                    <a href="{{ url_for('savedcards') }}">My cards</a>
+                    <a href="{{ url_for('account') }}">Account</a>
+                    <form class="nav-logout nav-secondary" action="{{ url_for('logout') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit">Log out</button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('index') }}#how-it-works">How it works</a>
+                    <a href="https://www.youtube.com/watch?v=5M8qSWk97gA" target="_blank" rel="noopener noreferrer">What’s PAO?</a>
+                    <a class="nav-secondary" href="{{ url_for('login') }}">Log in</a>
+                    <a class="button button-small" href="{{ url_for('register') }}">Build my deck</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <aside class="legacy-notice" aria-label="New PAO Cards website">
+        <div class="shell legacy-notice-inner">
+            <p><strong>This is the original PAO Cards website.</strong> A newer, simpler version is now available.</p>
+            <a href="https://paocards.com/">Visit paocards.com <span aria-hidden="true">→</span></a>
+        </div>
+    </aside>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="shell flash-stack" aria-live="polite">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <main id="main-content">
+        {% block main %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell footer-inner">
+            <p>Built for vivid minds.</p>
+            <p><a href="{{ url_for('privacy') }}">Privacy</a> · © {{ current_year }} PAO Cards</p>
+        </div>
+    </footer>
+
+    <script nonce="{{ csp_nonce }}">
+        const navToggle = document.querySelector(".nav-toggle");
+        const siteNav = document.querySelector(".site-nav");
+        navToggle?.addEventListener("click", () => {
+            const isOpen = navToggle.getAttribute("aria-expanded") === "true";
+            navToggle.setAttribute("aria-expanded", String(!isOpen));
+            siteNav.classList.toggle("is-open", !isOpen);
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

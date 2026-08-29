@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+
+{% block title %}Import deck{% endblock %}
+
+{% block main %}
+<section class="auth-page">
+    <div class="auth-card">
+        <div>
+            <p class="eyebrow">Deck portability</p>
+            <h1>Import a deck backup.</h1>
+            <p>Choose a JSON or CSV file exported by PAO Cards. Imported rows replace matching cards; other cards remain unchanged.</p>
+        </div>
+        <form action="{{ url_for('import_deck') }}" method="post" enctype="multipart/form-data" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="deck-file">Deck file</label>
+            <input id="deck-file" name="deck_file" type="file" accept=".json,.csv,application/json,text/csv" required>
+            <button class="button" type="submit">Import associations</button>
+        </form>
+        <p class="auth-switch"><a href="{{ url_for('account') }}">Return to account</a></p>
+    </div>
+</section>
+{% endblock %}

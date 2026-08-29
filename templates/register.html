@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+
+{% block title %}Create an account{% endblock %}
+
+{% block main %}
+<section class="auth-page">
+    <div class="auth-card">
+        <div>
+            <p class="eyebrow">Start your PAO system</p>
+            <h1>Create your memory deck.</h1>
+            <p>Your account keeps your 52 personal associations together between practice sessions.</p>
+        </div>
+        <form action="{{ url_for('register') }}" method="post" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9_.-]+" autofocus required>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="password-help" required>
+            <p class="field-help" id="password-help">Use 15+ characters. A memorable phrase is welcome—spaces and symbols are allowed.</p>
+            <label for="confirmation">Confirm password</label>
+            <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="15" maxlength="128" required>
+            <button class="button" type="submit">Create account</button>
+        </form>
+        <p class="auth-switch">Already have a deck? <a href="{{ url_for('login') }}">Log in</a></p>
+    </div>
+</section>
+{% endblock %}

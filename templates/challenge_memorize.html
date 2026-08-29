@@ -1,0 +1,87 @@
+{% extends "layout.html" %}
+
+{% block title %}Memorize the deck{% endblock %}
+
+{% block main %}
+<section class="memorize-page">
+    <div class="shell">
+        <div class="challenge-topbar">
+            <div>
+                <p class="eyebrow">Memorization phase</p>
+                <h1>The clock is running.</h1>
+            </div>
+            <div class="challenge-clock" aria-label="Elapsed memorization time">
+                <small>Memorization time</small>
+                <strong id="challenge-timer" data-elapsed-ms="{{ elapsed_ms }}">{{ elapsed_ms | duration }}</strong>
+            </div>
+        </div>
+
+        <div class="challenge-view-switch" aria-label="Memorization view">
+            {% if grid_view %}
+                <a class="button button-quiet" href="{{ url_for('challenge_memorize', challenge_id=challenge.challenge_id, position=position) }}">Card-by-card view</a>
+            {% else %}
+                <a class="button button-quiet" href="{{ url_for('challenge_memorize', challenge_id=challenge.challenge_id, position=position, view='grid') }}">View all 52 cards</a>
+            {% endif %}
+            <p>Each group of three maps to Person · Action · Object.</p>
+        </div>
+
+        {% if grid_view %}
+            <div class="memorize-grid" aria-label="Shuffled deck in memorization order">
+                {% for deck_card in ordered_cards %}
+                    <a href="{{ url_for('challenge_memorize', challenge_id=challenge.challenge_id, position=loop.index) }}" class="memorize-grid-card">
+                        <span>{{ loop.index }}</span>
+                        <img src="{{ url_for('static', filename='playing-cards/' + deck_card.img_path) }}" alt="{{ deck_card.rank }} of {{ deck_card.suit }}">
+                        <small>{{ ("P", "A", "O")[(loop.index0 % 3)] }}</small>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="memorize-stage">
+                <div class="memorize-position">
+                    <span>Card {{ position }} of 52</span>
+                    <strong>Scene {{ scene_number }} · {{ scene_role }}</strong>
+                </div>
+                <img src="{{ url_for('static', filename='playing-cards/' + card.img_path) }}" alt="{{ card.rank }} of {{ card.suit }}">
+                <h2>{{ card.rank }} of {{ card.suit }}</h2>
+            </div>
+            <div class="memorize-controls">
+                {% if position > 1 %}
+                    <a class="button button-quiet" id="previous-card" href="{{ url_for('challenge_memorize', challenge_id=challenge.challenge_id, position=position - 1) }}"><span aria-hidden="true">←</span> Previous</a>
+                {% else %}<span></span>{% endif %}
+                {% if position < 52 %}
+                    <a class="button" id="next-card" href="{{ url_for('challenge_memorize', challenge_id=challenge.challenge_id, position=position + 1) }}">Next card <span aria-hidden="true">→</span></a>
+                {% else %}<span></span>{% endif %}
+            </div>
+        {% endif %}
+
+        <div class="finish-memorizing">
+            <div><strong>Ready to reconstruct the deck?</strong><p>This stops the official memorization clock. You cannot return to study view afterward.</p></div>
+            <form action="{{ url_for('challenge_recall_start', challenge_id=challenge.challenge_id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button button-remembered" type="submit">I’ve memorized it—start recall</button>
+            </form>
+        </div>
+        {% if not grid_view %}<p class="keyboard-hint">Keyboard: <kbd>←</kbd> previous · <kbd>→</kbd> next</p>{% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    const timer = document.querySelector("#challenge-timer");
+    const initialElapsed = Number(timer.dataset.elapsedMs);
+    const loadedAt = performance.now();
+    window.setInterval(() => {
+        const totalSeconds = (initialElapsed + performance.now() - loadedAt) / 1000;
+        const minutes = Math.floor(totalSeconds / 60);
+        timer.textContent = minutes
+            ? `${minutes}:${(totalSeconds % 60).toFixed(2).padStart(5, "0")}`
+            : `${totalSeconds.toFixed(2)}s`;
+    }, 50);
+    document.addEventListener("keydown", event => {
+        if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(document.activeElement.tagName)) return;
+        if (event.key === "ArrowRight") document.querySelector("#next-card")?.click();
+        if (event.key === "ArrowLeft") document.querySelector("#previous-card")?.click();
+    });
+</script>
+{% endblock %}

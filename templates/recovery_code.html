@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+
+{% block title %}Save your recovery code{% endblock %}
+
+{% block main %}
+<section class="auth-page">
+    <div class="auth-card recovery-card">
+        <div>
+            <p class="eyebrow">{% if new_account %}Account created{% else %}New recovery code{% endif %}</p>
+            <h1>Save this code now.</h1>
+            <p>It is the only way to reset your password without email. We store a protected fingerprint, so this exact code cannot be shown again.</p>
+        </div>
+        <div class="recovery-code-row">
+            <code id="recovery-code">{{ recovery_code }}</code>
+            <button class="button button-small" type="button" id="copy-recovery-code">Copy</button>
+        </div>
+        <p class="field-help" id="copy-status" aria-live="polite">Keep it in a password manager or another private place.</p>
+        <a class="button" href="{{ url_for('create') if new_account else url_for('account') }}">I saved it—continue</a>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    document.querySelector("#copy-recovery-code").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(document.querySelector("#recovery-code").textContent.trim());
+        document.querySelector("#copy-status").textContent = "Copied. Store it somewhere private.";
+    });
+</script>
+{% endblock %}

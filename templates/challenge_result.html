@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+
+{% block title %}Deck challenge result{% endblock %}
+
+{% block main %}
+<section class="challenge-result-hero {% if challenge.correct_count == 52 %}perfect-result{% endif %}">
+    <div class="shell narrow">
+        <p class="eyebrow">Deck challenge complete</p>
+        <h1>{{ challenge.correct_count }} of 52 positions correct.</h1>
+        {% if challenge.correct_count == 52 %}
+            <p class="hero-lede">Perfect reconstruction.{% if is_personal_best %} This is your new personal best.{% endif %}</p>
+        {% else %}
+            <p class="hero-lede">Review the red positions below, then give the shuffled deck another run.</p>
+        {% endif %}
+        <div class="challenge-result-stats">
+            <div><small>Memorization</small><strong>{{ challenge.memorize_ms | duration }}</strong></div>
+            <div><small>Recall</small><strong>{{ challenge.recall_ms | duration }}</strong></div>
+            <div><small>Perfect-deck best</small><strong>{{ best_ms | duration }}</strong></div>
+        </div>
+        <div class="button-row">
+            <form action="{{ url_for('challenge_start') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button" type="submit">Try another shuffled deck</button>
+            </form>
+            <a class="text-link" href="{{ url_for('challenge_dashboard') }}">Challenge history</a>
+        </div>
+    </div>
+</section>
+
+<section class="challenge-results-section">
+    <div class="shell">
+        <div class="results-legend"><span class="correct-swatch">Correct position</span><span class="wrong-swatch">Wrong position</span></div>
+        <div class="challenge-results-grid">
+            {% for result in result_rows %}
+                <article class="challenge-result-card {% if result.correct %}is-correct{% else %}is-wrong{% endif %}">
+                    <span class="result-position">{{ result.position }}</span>
+                    <img src="{{ url_for('static', filename='playing-cards/' + result.actual.img_path) }}" alt="Your card: {{ result.actual.rank }} of {{ result.actual.suit }}">
+                    {% if result.correct %}
+                        <strong>Correct</strong>
+                    {% else %}
+                        <strong>Your card</strong>
+                        <div class="expected-card">
+                            <span>Expected</span>
+                            <img src="{{ url_for('static', filename='playing-cards/' + result.expected.img_path) }}" alt="Expected {{ result.expected.rank }} of {{ result.expected.suit }}">
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

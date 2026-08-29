@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+
+{% block title %}Account{% endblock %}
+
+{% block main %}
+<section class="page-intro">
+    <div class="shell narrow">
+        <p class="eyebrow">Account</p>
+        <h1>{{ current_user.username }}</h1>
+        <p>Keep your deck portable, update your security, or remove your information.</p>
+    </div>
+</section>
+
+<section class="settings-section">
+    <div class="shell settings-grid">
+        <article class="settings-card">
+            <h2>Deck data</h2>
+            <p>Download a private backup before major edits or moving hosts.</p>
+            <div class="button-row">
+                <a class="button button-quiet" href="{{ url_for('export_json') }}">Download JSON</a>
+                <a class="text-link" href="{{ url_for('export_csv') }}">Download CSV</a>
+            </div>
+            <p><a class="text-link" href="{{ url_for('import_deck') }}">Import a deck backup</a></p>
+        </article>
+
+        <article class="settings-card">
+            <h2>Change password</h2>
+            <form class="auth-form" action="{{ url_for('change_password') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="current-password">Current password</label>
+                <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+                <label for="new-password">New password</label>
+                <input id="new-password" name="password" type="password" minlength="15" maxlength="128" autocomplete="new-password" required>
+                <label for="new-confirmation">Confirm new password</label>
+                <input id="new-confirmation" name="confirmation" type="password" minlength="15" maxlength="128" autocomplete="new-password" required>
+                <button class="button" type="submit">Change password</button>
+            </form>
+        </article>
+
+        <article class="settings-card">
+            <h2>Recovery code</h2>
+            <p>Replacing the code invalidates the previous one. Store the new code somewhere private.</p>
+            <form class="auth-form" action="{{ url_for('replace_recovery_code') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="recovery-password">Confirm your password</label>
+                <input id="recovery-password" name="password" type="password" autocomplete="current-password" required>
+                <button class="button button-quiet" type="submit">Create a new recovery code</button>
+            </form>
+        </article>
+
+        <article class="settings-card danger-card">
+            <h2>Delete account</h2>
+            <p>This permanently removes your associations and practice history. Download a backup first if you want to keep them.</p>
+            <details>
+                <summary>Show deletion form</summary>
+                <form class="auth-form" action="{{ url_for('delete_account') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="delete-password">Password</label>
+                    <input id="delete-password" name="password" type="password" autocomplete="current-password" required>
+                    <label for="delete-confirmation">Type DELETE</label>
+                    <input id="delete-confirmation" name="confirmation" type="text" autocomplete="off" pattern="DELETE" required>
+                    <button class="button button-danger" type="submit">Permanently delete my account</button>
+                </form>
+            </details>
+        </article>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+
+{% block title %}Practice complete{% endblock %}
+
+{% block main %}
+<section class="summary-page">
+    <div class="shell narrow">
+        <div class="summary-card">
+            <p class="eyebrow">Session complete</p>
+            <h1>{{ accuracy }}% remembered</h1>
+            <p>You scored {{ total_rated }} of {{ active.total }} cards in this session.</p>
+            <div class="summary-stats">
+                <div><strong>{{ active.remembered }}</strong><span>Remembered</span></div>
+                <div><strong>{{ active.missed }}</strong><span>Missed</span></div>
+                <div><strong>{{ active.total - total_rated }}</strong><span>Skipped</span></div>
+            </div>
+            <div class="button-row">
+                {% if active.missed %}
+                    <form action="{{ url_for('practice_start') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="order_mode" value="weak">
+                        <input type="hidden" name="direction" value="{{ active.direction }}">
+                        <input type="hidden" name="suit_filter" value="{{ active.suit_filter }}">
+                        <input type="hidden" name="rank_filter" value="{{ active.rank_filter }}">
+                        <button class="button" type="submit">Review weak cards</button>
+                    </form>
+                {% endif %}
+                <a class="button button-quiet" href="{{ url_for('practice_setup') }}">Choose another session</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

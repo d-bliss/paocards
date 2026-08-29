@@ -1,0 +1,13 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+flask_session/
+.env
+*.db
+*.db-shm
+*.db-wal
+.backups/
+.pytest_cache/
+htmlcov/
+.coverage

@@ -1,0 +1,116 @@
+{% extends "layout.html" %}
+
+{% block title %}Train your card memory{% endblock %}
+
+{% block main %}
+<section class="hero">
+    <div class="shell hero-grid">
+        <div class="hero-copy">
+            <p class="eyebrow">The Person–Action–Object memory method</p>
+            {% if current_user %}
+                <h1>Make every card instantly memorable.</h1>
+                <p class="hero-lede">Build your 52-card system, then practise until every association arrives without effort.</p>
+                <div class="button-row">
+                    {% if active_practice and not active_practice.completed_at %}
+                        <a class="button" href="{{ url_for('practice_current') }}">Resume practice <span aria-hidden="true">→</span></a>
+                    {% else %}
+                        <a class="button" href="{{ url_for('practice_setup') }}">Start practising <span aria-hidden="true">→</span></a>
+                    {% endif %}
+                    <a class="text-link" href="{{ url_for('challenge_dashboard') }}">Memorize a shuffled deck</a>
+                    <a class="text-link" href="{{ url_for('create') }}">Continue building your deck</a>
+                </div>
+                <div class="deck-progress-card">
+                    <div>
+                        <strong>{{ deck_stats.complete or 0 }}<span>/52</span></strong>
+                        <p>cards fully defined</p>
+                    </div>
+                    <div class="progress-track" aria-label="{{ deck_stats.complete or 0 }} of 52 cards complete">
+                        <span style="width: {{ ((deck_stats.complete or 0) / 52 * 100) | round }}%"></span>
+                    </div>
+                </div>
+            {% else %}
+                <h1>Turn a deck of cards into unforgettable scenes.</h1>
+                <p class="hero-lede">Turn abstract cards into vivid scenes you can picture and recall.</p>
+                <div class="button-row">
+                    <a class="button" href="{{ url_for('register') }}">Build my PAO deck <span aria-hidden="true">→</span></a>
+                    <a class="text-link" href="#how-it-works">See how it works</a>
+                </div>
+                <p class="hero-note">Free, focused, and built for a standard 52-card deck.</p>
+            {% endif %}
+        </div>
+
+        <div class="scene-demo" aria-label="Example PAO memory scene">
+            <p class="scene-kicker">Three cards become one scene</p>
+            <div class="scene-cards" aria-hidden="true">
+                <img src="{{ url_for('static', filename='playing-cards/QH.png') }}" alt="">
+                <img src="{{ url_for('static', filename='playing-cards/7C.png') }}" alt="">
+                <img src="{{ url_for('static', filename='playing-cards/AS.png') }}" alt="">
+            </div>
+            <div class="scene-result">
+                <span><small>Person</small>Beyoncé</span>
+                <b aria-hidden="true">+</b>
+                <span><small>Action</small>juggling</span>
+                <b aria-hidden="true">+</b>
+                <span><small>Object</small>a moon</span>
+            </div>
+            <p class="scene-caption">Make it strange. Make it vivid. Make it yours.</p>
+        </div>
+    </div>
+</section>
+
+<section class="how-section" id="how-it-works">
+    <div class="shell">
+        <div class="section-heading">
+            <p class="eyebrow">What PAO means</p>
+            <h2>Person. Action. Object. One unforgettable scene.</h2>
+            <p>Every card gets all three associations. When you see a group of three cards, borrow one ingredient from each to create a single exaggerated mental image.</p>
+        </div>
+        <div class="pao-meaning-grid">
+            <article>
+                <span>P</span>
+                <div><h3>Person</h3><p>A distinctive character you can picture instantly.</p></div>
+            </article>
+            <article>
+                <span>A</span>
+                <div><h3>Action</h3><p>A movement that is active, specific, and easy to see.</p></div>
+            </article>
+            <article>
+                <span>O</span>
+                <div><h3>Object</h3><p>A concrete prop that completes the imagined scene.</p></div>
+            </article>
+        </div>
+        <p class="steps-label">How the method works</p>
+        <div class="steps-grid">
+            <article class="step-card">
+                <span class="step-number">01</span>
+                <h3>Build your cast</h3>
+                <p>Choose people, actions, and objects that are distinctive and instantly visual to you.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">02</span>
+                <h3>Combine three cards</h3>
+                <p>Use the person from card one, action from card two, and object from card three.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">03</span>
+                <h3>Train fast recall</h3>
+                <p>Reveal each association, repeat the deck, and let deliberate practice make recall automatic.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section">
+    <div class="shell cta-panel">
+        <div>
+            <p class="eyebrow">Ready to remember more?</p>
+            <h2>Your most memorable deck is the one only you could create.</h2>
+        </div>
+        {% if current_user %}
+            <a class="button button-light" href="{{ url_for('create') }}">Open deck builder</a>
+        {% else %}
+            <a class="button button-light" href="{{ url_for('register') }}">Create a free account</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

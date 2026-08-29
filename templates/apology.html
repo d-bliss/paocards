@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+
+{% block title %}Something went wrong{% endblock %}
+
+{% block main %}
+<section class="error-page">
+    <div class="error-card">
+        <span class="error-code">{{ code }}</span>
+        <p class="eyebrow">That didn’t work</p>
+        <h1>{{ message }}</h1>
+        <a class="button" href="{{ url_for('index') }}">Return home</a>
+    </div>
+</section>
+{% endblock %}

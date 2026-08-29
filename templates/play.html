@@ -1,0 +1,131 @@
+{% extends "layout.html" %}
+
+{% block title %}Practice{% endblock %}
+
+{% block main %}
+<section class="practice-page">
+    <div class="shell narrow">
+        <div class="practice-header">
+            <div>
+                <p class="eyebrow">
+                    {% if active.order_mode == "weak" %}Weak-card review{% elif active.order_mode == "shuffle" %}Shuffled practice{% else %}Sequential practice{% endif %}
+                    · {% if active.direction == "pao-to-card" %}Reverse{% else %}Card recall{% endif %}
+                </p>
+                <h1>{% if active.direction == "pao-to-card" %}Picture the card.{% else %}Picture the scene.{% endif %}</h1>
+            </div>
+            <div class="practice-progress">
+                <strong>{{ position }} <span>/ {{ total }}</span></strong>
+                <div class="progress-track compact" aria-label="Card {{ position }} of {{ total }}"><span style="width: {{ position / total * 100 }}%"></span></div>
+                {% if active.timed %}<p class="practice-timer" id="practice-timer" aria-live="off">0.0s</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="practice-stage {% if active.direction == 'pao-to-card' %}practice-stage-reverse{% endif %}">
+            {% if active.direction == "card-to-pao" %}
+                <div class="practice-card">
+                    <img src="{{ url_for('static', filename='playing-cards/' + card.img_path) }}" alt="{{ card.rank }} of {{ card.suit }}">
+                </div>
+                <div class="recall-panel">
+                    <p class="recall-prompt" id="recall-prompt">Can you recall this card’s person, action, and object?</p>
+                    <div class="pao-answer" id="practice-answer" hidden>
+                        <div><small>Person</small><strong>{{ card.person or "Not set yet" }}</strong></div>
+                        <div><small>Action</small><strong>{{ card.action or "Not set yet" }}</strong></div>
+                        <div><small>Object</small><strong>{{ card.obj or "Not set yet" }}</strong></div>
+                    </div>
+                    <button class="button reveal-button" type="button" id="reveal-button" aria-controls="practice-answer" aria-expanded="false"><span id="reveal-label">Reveal PAO</span> <kbd>Space</kbd></button>
+                </div>
+            {% else %}
+                <div class="reverse-prompt">
+                    <p class="recall-prompt" id="recall-prompt">Which card belongs to this association?</p>
+                    <div class="pao-answer pao-answer-visible">
+                        <div><small>Person</small><strong>{{ card.person or "Not set yet" }}</strong></div>
+                        <div><small>Action</small><strong>{{ card.action or "Not set yet" }}</strong></div>
+                        <div><small>Object</small><strong>{{ card.obj or "Not set yet" }}</strong></div>
+                    </div>
+                    <button class="button reveal-button" type="button" id="reveal-button" aria-controls="practice-answer" aria-expanded="false"><span id="reveal-label">Reveal card</span> <kbd>Space</kbd></button>
+                </div>
+                <div class="practice-card reverse-answer" id="practice-answer" hidden>
+                    <img src="{{ url_for('static', filename='playing-cards/' + card.img_path) }}" alt="{{ card.rank }} of {{ card.suit }}">
+                    <strong>{{ card.rank }} of {{ card.suit }}</strong>
+                </div>
+            {% endif %}
+        </div>
+
+        <form class="rating-controls" id="rating-form" action="{{ url_for('practice_rate') }}" method="post" hidden>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="position" value="{{ position }}">
+            <input type="hidden" name="response_ms" id="response-ms" value="0">
+            {% if already_rated %}
+                <p>This card has already been scored in this session.</p>
+                <a class="button" href="{{ next_url }}">Continue <span aria-hidden="true">→</span></a>
+            {% else %}
+                <p>How did recall feel?</p>
+                <div>
+                    <button class="button button-missed" type="submit" name="rating" value="missed" id="rate-missed">Missed <kbd>M</kbd></button>
+                    <button class="button button-remembered" type="submit" name="rating" value="remembered" id="rate-remembered">Remembered <kbd>R</kbd></button>
+                </div>
+            {% endif %}
+        </form>
+
+        <div class="practice-controls">
+            {% if previous_url %}
+                <a class="button button-quiet" href="{{ previous_url }}" id="previous-card"><span aria-hidden="true">←</span> Previous</a>
+            {% else %}<span></span>{% endif %}
+            <a class="text-link" href="{{ url_for('practice_setup') }}">Practice options</a>
+            <a class="button button-quiet" href="{{ next_url }}" id="next-card">Skip <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="keyboard-hint">Keyboard: <kbd>Space</kbd> reveal or hide · <kbd>M</kbd> missed · <kbd>R</kbd> remembered · <kbd>←</kbd>/<kbd>→</kbd> move</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    const revealButton = document.querySelector("#reveal-button");
+    const revealLabel = document.querySelector("#reveal-label");
+    const answer = document.querySelector("#practice-answer");
+    const ratingForm = document.querySelector("#rating-form");
+    const responseInput = document.querySelector("#response-ms");
+    const startedAt = performance.now();
+    const defaultLabel = revealLabel.textContent;
+
+    function toggleAnswer() {
+        const willReveal = answer.hidden;
+        answer.hidden = !willReveal;
+        ratingForm.hidden = !willReveal;
+        revealButton.setAttribute("aria-expanded", String(willReveal));
+        revealLabel.textContent = willReveal ? (defaultLabel.includes("card") ? "Hide card" : "Hide PAO") : defaultLabel;
+        if (willReveal) responseInput.value = String(Math.round(performance.now() - startedAt));
+    }
+
+    revealButton.addEventListener("click", toggleAnswer);
+    revealButton.addEventListener("keydown", event => {
+        if (event.code === "Space" && !event.repeat) {
+            event.preventDefault();
+            event.stopPropagation();
+            toggleAnswer();
+        }
+    });
+    document.addEventListener("keydown", event => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        if (event.code === "Space" && !event.repeat) {
+            if (event.target !== revealButton) {
+                event.preventDefault();
+                toggleAnswer();
+            }
+        }
+        if (!ratingForm.hidden && event.key.toLocaleLowerCase() === "m") document.querySelector("#rate-missed")?.click();
+        if (!ratingForm.hidden && event.key.toLocaleLowerCase() === "r") document.querySelector("#rate-remembered")?.click();
+        if (event.key === "ArrowRight") document.querySelector("#next-card")?.click();
+        if (event.key === "ArrowLeft") document.querySelector("#previous-card")?.click();
+    });
+
+    const timer = document.querySelector("#practice-timer");
+    if (timer) {
+        const timerInterval = window.setInterval(() => {
+            timer.textContent = `${((performance.now() - startedAt) / 1000).toFixed(1)}s`;
+        }, 100);
+        ratingForm.addEventListener("submit", () => window.clearInterval(timerInterval));
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+
+{% block title %}Practice options{% endblock %}
+
+{% block main %}
+<section class="page-intro">
+    <div class="shell narrow">
+        <p class="eyebrow">Practice lab</p>
+        <h1>Choose the kind of recall you want to train.</h1>
+        <p>Mix the order, reverse the prompt, or focus directly on the cards you miss.</p>
+    </div>
+</section>
+
+<section class="settings-section">
+    <div class="shell settings-grid">
+        <form class="settings-card practice-options" action="{{ url_for('practice_start') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <fieldset>
+                <legend>Card order</legend>
+                <label class="choice-card"><input type="radio" name="order_mode" value="shuffle" checked><span><strong>Shuffle</strong><small>No repeats until the set is complete.</small></span></label>
+                <label class="choice-card"><input type="radio" name="order_mode" value="weak"><span><strong>Weak cards</strong><small>Prioritize cards you previously marked missed.</small></span></label>
+                <label class="choice-card"><input type="radio" name="order_mode" value="sequential"><span><strong>In order</strong><small>Work through the familiar suit-and-rank sequence.</small></span></label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Recall direction</legend>
+                <label class="choice-card"><input type="radio" name="direction" value="card-to-pao" checked><span><strong>Card → PAO</strong><small>See a card and recall its full association.</small></span></label>
+                <label class="choice-card"><input type="radio" name="direction" value="pao-to-card"><span><strong>PAO → card</strong><small>See an association and identify its card.</small></span></label>
+            </fieldset>
+
+            <div class="option-row">
+                <label for="suit-filter">Cards to include</label>
+                <select id="suit-filter" name="suit_filter">
+                    <option>All</option>
+                    {% for suit in suits %}<option>{{ suit }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="option-row">
+                <label for="rank-filter">Rank group</label>
+                <select id="rank-filter" name="rank_filter">
+                    <option value="All">All ranks</option>
+                    <option value="Aces">Aces</option>
+                    <option value="Numbers">Number cards (2–10)</option>
+                    <option value="Faces">Face cards (J–K)</option>
+                </select>
+            </div>
+            <label class="toggle-row"><input type="checkbox" name="timed" value="1"><span><strong>Show a recall timer</strong><small>Your response time is stored only with your practice statistics.</small></span></label>
+            <button class="button" type="submit">Start new session</button>
+        </form>
+
+        <aside class="settings-card practice-overview">
+            {% if active and not active.completed_at %}
+                <p class="eyebrow">In progress</p>
+                <h2>Resume at card {{ active.position }} of {{ active.total }}.</h2>
+                <p>Your order and progress are saved even if you close the browser.</p>
+                <a class="button" href="{{ url_for('practice_current') }}">Resume session</a>
+            {% else %}
+                <p class="eyebrow">Practice history</p>
+                <h2>{{ totals.attempts }} scored recalls</h2>
+                <p>{% if totals.attempts %}You remembered {{ totals.remembered }} and marked {{ totals.missed }} for more work.{% else %}Score your first session to begin finding weak cards.{% endif %}</p>
+            {% endif %}
+            <div class="mini-stats">
+                <div><strong>{{ totals.remembered }}</strong><span>Remembered</span></div>
+                <div><strong>{{ totals.missed }}</strong><span>To review</span></div>
+            </div>
+            <p><a class="text-link" href="{{ url_for('challenge_dashboard') }}">Ready to apply PAO? Try a full-deck challenge →</a></p>
+        </aside>
+    </div>
+</section>
+{% endblock %}

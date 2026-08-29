@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+
+{% block title %}Log in{% endblock %}
+
+{% block main %}
+<section class="auth-page">
+    <div class="auth-card">
+        <div>
+            <p class="eyebrow">Welcome back</p>
+            <h1>Return to your deck.</h1>
+            <p>Pick up your associations and keep sharpening recall.</p>
+        </div>
+        <form action="{{ url_for('login') }}" method="post" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" autofocus required>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button class="button" type="submit">Log in</button>
+        </form>
+        <p class="auth-switch"><a href="{{ url_for('forgot_password') }}">Use a recovery code</a></p>
+        <p class="auth-switch">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+    </div>
+</section>
+{% endblock %}

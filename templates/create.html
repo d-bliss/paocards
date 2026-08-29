@@ -1,0 +1,99 @@
+{% extends "layout.html" %}
+
+{% block title %}Build your deck{% endblock %}
+
+{% block main %}
+<section class="page-intro">
+    <div class="shell narrow">
+        <p class="eyebrow">Deck builder</p>
+        <h1>Give every card a vivid identity.</h1>
+        <p>Specific, visual, slightly ridiculous associations are easiest to recall. You can save a partial deck and return whenever you like.</p>
+    </div>
+</section>
+
+<form action="{{ url_for('create') }}" method="post" id="cards-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="builder-toolbar">
+        <div class="shell builder-toolbar-inner">
+            <div>
+                <strong id="builder-count">0 of 52 complete</strong>
+                <div class="progress-track compact"><span id="builder-progress"></span></div>
+            </div>
+            <div class="suit-filters" aria-label="Filter by suit">
+                <button class="suit-filter is-active" type="button" data-suit="all">All</button>
+                <button class="suit-filter suit-black" type="button" data-suit="Clubs">♣</button>
+                <button class="suit-filter suit-red" type="button" data-suit="Diamonds">♦</button>
+                <button class="suit-filter suit-red" type="button" data-suit="Hearts">♥</button>
+                <button class="suit-filter suit-black" type="button" data-suit="Spades">♠</button>
+            </div>
+            <button class="button button-small" type="submit">Save deck</button>
+        </div>
+    </div>
+
+    <div class="shell deck-builder">
+        {% for suit, suit_cards in cards | groupby("suit") %}
+            <section class="suit-section" data-suit-section="{{ suit }}">
+                <div class="suit-heading">
+                    <h2 class="{% if suit in ['Hearts', 'Diamonds'] %}suit-red{% endif %}">
+                        {% if suit == "Clubs" %}♣{% elif suit == "Diamonds" %}♦{% elif suit == "Hearts" %}♥{% else %}♠{% endif %}
+                        {{ suit }}
+                    </h2>
+                    <p>13 cards</p>
+                </div>
+                <div class="builder-list">
+                    {% for card in suit_cards %}
+                        <fieldset class="builder-row" id="card-{{ card.std_card_id }}" data-card-row>
+                            <legend class="sr-only">{{ card.rank }} of {{ card.suit }}</legend>
+                            <div class="card-identity">
+                                <img src="{{ url_for('static', filename='playing-cards/' + card.img_path) }}" alt="">
+                                <strong>{{ card.rank }}<span>of {{ card.suit }}</span></strong>
+                            </div>
+                            <label>
+                                <span>Person</span>
+                                <input type="text" name="person_{{ card.std_card_id }}" value="{{ card.person or '' }}" placeholder="Who do you see?" autocomplete="off" maxlength="120">
+                            </label>
+                            <label>
+                                <span>Action</span>
+                                <input type="text" name="action_{{ card.std_card_id }}" value="{{ card.action or '' }}" placeholder="What are they doing?" autocomplete="off" maxlength="120">
+                            </label>
+                            <label>
+                                <span>Object</span>
+                                <input type="text" name="obj_{{ card.std_card_id }}" value="{{ card.obj or '' }}" placeholder="What are they using?" autocomplete="off" maxlength="120">
+                            </label>
+                        </fieldset>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+    const rows = [...document.querySelectorAll("[data-card-row]")];
+    const count = document.querySelector("#builder-count");
+    const progress = document.querySelector("#builder-progress");
+
+    function updateProgress() {
+        const complete = rows.filter(row =>
+            [...row.querySelectorAll("input")].every(input => input.value.trim())
+        ).length;
+        count.textContent = `${complete} of 52 complete`;
+        progress.style.width = `${complete / 52 * 100}%`;
+    }
+
+    document.querySelector("#cards-form").addEventListener("input", updateProgress);
+    document.querySelectorAll(".suit-filter").forEach(button => {
+        button.addEventListener("click", () => {
+            document.querySelector(".suit-filter.is-active")?.classList.remove("is-active");
+            button.classList.add("is-active");
+            document.querySelectorAll("[data-suit-section]").forEach(section => {
+                section.hidden = button.dataset.suit !== "all" &&
+                    section.dataset.suitSection !== button.dataset.suit;
+            });
+        });
+    });
+    updateProgress();
+</script>
+{% endblock %}
